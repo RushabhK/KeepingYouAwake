@@ -80,11 +80,13 @@
             {
               "target": "KeepingYouAwake",
               "inclusions": [
+                "KYAActivationToggleView.m",
                 "KYAMainMenu.m",
               ],
             }, {
               "target": "KeepingYouAwake (Direct)",
               "inclusions": [
+                "KYAActivationToggleView.m",
                 "KYAMainMenu.m",
               ],
             },

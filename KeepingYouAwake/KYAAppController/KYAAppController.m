@@ -9,6 +9,7 @@
 #import "KYAAppController.h"
 #import <KYACommon/KYACommon.h>
 #import "KYALocalizedStrings.h"
+#import "KYAActivationToggleView.h"
 #import "KYAMainMenu.h"
 #import "KYABatteryCapacityThreshold.h"
 #import "KYAActivationDurationsMenuController.h"
@@ -18,7 +19,7 @@
 #define KYA_MINUTES(m) (m * 60.0f)
 #define KYA_HOURS(h) (h * 3600.0f)
 
-@interface KYAAppController () <KYAStatusItemControllerDataSource, KYAStatusItemControllerDelegate, KYAActivationDurationsMenuControllerDelegate, KYASleepWakeTimerDelegate>
+@interface KYAAppController () <KYAStatusItemControllerDataSource, KYAActivationDurationsMenuControllerDelegate, KYASleepWakeTimerDelegate>
 @property (nonatomic, readwrite) KYASleepWakeTimer *sleepWakeTimer;
 @property (nonatomic, readwrite) KYAStatusItemController *statusItemController;
 @property (nonatomic) KYAActivationDurationsMenuController *menuController;
@@ -30,6 +31,7 @@
 
 // Menu
 @property (nonatomic) NSMenu *menu;
+@property (nonatomic) KYAActivationToggleView *activationToggleView;
 @end
 
 @implementation KYAAppController
@@ -84,7 +86,21 @@
     menuController.delegate = self;
     self.menuController = menuController;
     
-    self.menu = KYACreateMainMenuWithActivationDurationsSubMenu(menuController.menu);
+    Auto activationToggleView = [KYAActivationToggleView new];
+    AutoWeak weakSelf = self;
+    activationToggleView.toggleHandler = ^(BOOL activated) {
+        if(activated)
+        {
+            [weakSelf activateTimer];
+        }
+        else
+        {
+            [weakSelf terminateTimer];
+        }
+    };
+    self.activationToggleView = activationToggleView;
+    
+    self.menu = KYACreateMainMenu(activationToggleView, menuController.menu);
 }
 
 #pragma mark - Status Item Controller
@@ -93,7 +109,6 @@
 {
     Auto statusItemController = [KYAStatusItemController new];
     statusItemController.dataSource = self;
-    statusItemController.delegate = self;
     self.statusItemController = statusItemController;
 }
 
@@ -153,6 +168,18 @@
     if([self.sleepWakeTimer isScheduled])
     {
         [self.sleepWakeTimer invalidate];
+    }
+}
+
+- (void)toggleTimer
+{
+    if([self.sleepWakeTimer isScheduled])
+    {
+        [self terminateTimer];
+    }
+    else
+    {
+        [self activateTimer];
     }
 }
 
@@ -344,8 +371,7 @@
     }];
     
     [eventHandler registerActionNamed:@"toggle" block:^(KYAEvent *event) {
-        Auto strongSelf = weakSelf;
-        [strongSelf statusItemControllerShouldPerformPrimaryAction:strongSelf.statusItemController];
+        [weakSelf toggleTimer];
     }];
 }
 
@@ -421,21 +447,8 @@
 
 - (NSMenu *)menuForStatusItemController:(KYAStatusItemController *)controller
 {
+    self.activationToggleView.activated = [self.sleepWakeTimer isScheduled];
     return self.menu;
-}
-
-#pragma mark - KYAStatusItemControllerDelegate
-
-- (void)statusItemControllerShouldPerformPrimaryAction:(KYAStatusItemController *)controller
-{
-    if([self.sleepWakeTimer isScheduled])
-    {
-        [self terminateTimer];
-    }
-    else
-    {
-        [self activateTimer];
-    }
 }
 
 #pragma mark - KYAActivationDurationsMenuControllerDelegate
@@ -472,16 +485,21 @@
 
 - (void)sleepWakeTimer:(KYASleepWakeTimer *)sleepWakeTimer willActivateWithTimeInterval:(NSTimeInterval)timeInterval
 {
-    // Update the status item
+    // Update the status item and the menu, which may still be open
     self.statusItemController.appearance = KYAStatusItemAppearanceActive;
+    self.activationToggleView.activated = YES;
     
     [self enableDevicePowerMonitoring];
 }
 
 - (void)sleepWakeTimerDidDeactivate:(KYASleepWakeTimer *)sleepWakeTimer
 {
-    // Update the status item
+    // This is delivered asynchronously, the timer may have been rescheduled already
+    if([sleepWakeTimer isScheduled]) { return; }
+    
+    // Update the status item and the menu, which may still be open
     self.statusItemController.appearance = KYAStatusItemAppearanceInactive;
+    self.activationToggleView.activated = NO;
     
     [self disableDevicePowerMonitoring];
 }

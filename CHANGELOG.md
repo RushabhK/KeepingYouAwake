@@ -4,6 +4,8 @@
 
 ### v1.6.9
 
+- clicking the menu bar icon now always opens the menu, which contains a new switch to turn KeepingYouAwake on or off
+- fixed an issue where the menu bar icon appeared inactive when the URL scheme was used to activate an already active timer
 - raised minimum deployment target to macOS 12 _(sadly, this is an external requirement by Apple's Xcode developer tools)_
 - updated the Chinese translations ([#238](https://github.com/newmarcel/KeepingYouAwake/issues/238))
 	- *Thank you [PrintNow](https://github.com/PrintNow)!*

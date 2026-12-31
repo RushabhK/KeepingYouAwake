@@ -11,11 +11,18 @@
 #import "KYALocalizedStrings.h"
 #import "KYAAppDelegate.h"
 
-NSMenu *KYACreateMainMenuWithActivationDurationsSubMenu(NSMenu *activationDurationsSubMenu)
+NSMenu *KYACreateMainMenu(NSView *activationToggleView, NSMenu *activationDurationsSubMenu)
 {
+    NSCParameterAssert(activationToggleView);
     NSCParameterAssert(activationDurationsSubMenu);
     
     Auto mainMenu = [[NSMenu alloc] initWithTitle:@""];
+    
+    Auto activationToggle = [NSMenuItem new];
+    activationToggle.view = activationToggleView;
+    [mainMenu addItem:activationToggle];
+    
+    [mainMenu addItem:NSMenuItem.separatorItem];
     
     Auto activateForDuration = [[NSMenuItem alloc] initWithTitle:KYA_L10N_ACTIVATE_FOR_DURATION
                                                           action:nil
