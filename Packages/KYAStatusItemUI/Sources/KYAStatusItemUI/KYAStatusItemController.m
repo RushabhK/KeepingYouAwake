@@ -44,9 +44,9 @@
     
     Auto button = statusItem.button;
     
-    [button sendActionOn:NSEventMaskLeftMouseUp|NSEventMaskRightMouseUp];
+    [button sendActionOn:NSEventMaskLeftMouseDown|NSEventMaskRightMouseDown];
     button.target = self;
-    button.action = @selector(toggleStatus:);
+    button.action = @selector(showMenu:);
     
 #if DEBUG
     button.contentTintColor = NSColor.systemBlueColor;
@@ -56,25 +56,6 @@
     
     self.systemStatusItem = statusItem;
     self.appearance = KYAStatusItemAppearanceInactive;
-}
-
-- (void)toggleStatus:(id)sender
-{
-    Auto delegate = self.delegate;
-    Auto event = NSApplication.sharedApplication.currentEvent;
-    
-    if((event.modifierFlags & NSEventModifierFlagControl)   // ctrl click
-       || (event.modifierFlags & NSEventModifierFlagOption) // alt click
-       || (event.type == NSEventTypeRightMouseUp))          // right click
-    {
-        [self showMenuFromDataSource];
-        return;
-    }
-    
-    if([delegate respondsToSelector:@selector(statusItemControllerShouldPerformPrimaryAction:)])
-    {
-        [delegate statusItemControllerShouldPerformPrimaryAction:self];
-    }
 }
 
 #pragma mark - Appearance
@@ -95,12 +76,12 @@
     if(appearance == KYAStatusItemAppearanceActive)
     {
         button.image = imageProvider.activeIconImage;
-        button.toolTip = KYA_L10N_CLICK_TO_ALLOW_SLEEP;
+        button.toolTip = KYA_L10N_PREVENTING_SLEEP;
     }
     else
     {
         button.image = imageProvider.inactiveIconImage;
-        button.toolTip = KYA_L10N_CLICK_TO_PREVENT_SLEEP;
+        button.toolTip = KYA_L10N_ALLOWING_SLEEP;
     }
     
     [self didChangeValueForKey:@"appearance"];
@@ -108,7 +89,7 @@
 
 #pragma mark - Menu
 
-- (void)showMenuFromDataSource
+- (void)showMenu:(id)sender
 {
     Auto dataSource = self.dataSource;
     if([dataSource respondsToSelector:@selector(menuForStatusItemController:)])
